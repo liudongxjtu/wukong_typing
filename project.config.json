@@ -1,0 +1,16 @@
+{
+  "miniprogramRoot": "dist/",
+  "projectname": "悟空打字",
+  "description": "悟空打字练习小程序",
+  "appid": "wx740051dad3161225",
+  "setting": {
+    "urlCheck": false,
+    "es6": false,
+    "enhance": false,
+    "compileHotReLoad": false,
+    "postcss": false,
+    "minified": false
+  },
+  "compileType": "miniprogram",
+  "packOptions": { "ignore": [{ "type": "folder", "value": "assets" }] }
+}

@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-tt
+dist-web
+key
+server/node_modules
+server/dist
+*.zip
