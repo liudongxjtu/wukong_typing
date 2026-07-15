@@ -1,31 +1,67 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
+import { desc, eq } from 'drizzle-orm';
+import { DRIZZLE } from '@/database/database.module';
+import { scores, users } from '@/database/schema';
 import { ScoreEntry } from './interfaces/score-entry.interface';
 
 @Injectable()
 export class RankingService {
-  private scores: ScoreEntry[] = [];
+  constructor(@Inject(DRIZZLE) private db: any) {}
 
-  addScore(playerName: string, correctCount: number, totalAttempts: number, accuracy: number, mode: string): ScoreEntry {
-    const entry: ScoreEntry = {
-      id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
-      playerName,
-      correctCount,
-      totalAttempts,
-      accuracy,
-      mode,
-      createdAt: new Date().toISOString(),
+  async addScore(
+    playerName: string,
+    correctCount: number,
+    totalAttempts: number,
+    accuracy: number,
+    mode: string,
+    userId?: number,
+  ): Promise<ScoreEntry> {
+    const [entry] = await this.db
+      .insert(scores)
+      .values({
+        userId: userId || null,
+        playerName,
+        correctCount,
+        totalAttempts,
+        accuracy,
+        mode,
+      })
+      .returning();
+
+    return {
+      id: entry.id,
+      playerName: entry.playerName,
+      userId: entry.userId || undefined,
+      correctCount: entry.correctCount,
+      totalAttempts: entry.totalAttempts,
+      accuracy: entry.accuracy,
+      mode: entry.mode,
+      createdAt: entry.createdAt?.toISOString?.() || new Date().toISOString(),
     };
-    this.scores.push(entry);
-    // 按 correctCount 降序排列
-    this.scores.sort((a, b) => b.correctCount - a.correctCount);
-    return entry;
   }
 
-  getTopScores(limit: number = 10, mode?: string): ScoreEntry[] {
-    let filtered = this.scores;
+  async getTopScores(limit: number = 10, mode?: string): Promise<ScoreEntry[]> {
+    let query = this.db
+      .select()
+      .from(scores)
+      .orderBy(desc(scores.correctCount))
+      .limit(limit);
+
     if (mode) {
-      filtered = filtered.filter((s) => s.mode === mode);
+      query = query.where(eq(scores.mode, mode));
     }
-    return filtered.slice(0, limit);
+
+    const rows = await query;
+
+    return rows.map((entry: any) => ({
+      id: entry.id,
+      playerName: entry.playerName,
+      userId: entry.userId || undefined,
+      correctCount: entry.correctCount,
+      totalAttempts: entry.totalAttempts,
+      accuracy: entry.accuracy,
+      mode: entry.mode,
+      createdAt: entry.createdAt?.toISOString?.() || new Date().toISOString(),
+    }));
   }
 }

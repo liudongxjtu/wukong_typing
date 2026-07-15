@@ -1,10 +1,41 @@
+import { useEffect, useState } from 'react';
 import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Keyboard, BookOpen, SpellCheck } from 'lucide-react-taro'
+import { Keyboard, BookOpen, SpellCheck, User } from 'lucide-react-taro'
+import { useUserStore } from '@/stores/user'
+import { Network } from '@/network'
+import { UserAvatar } from '@/components/auth/user-avatar'
 
 const IndexPage = () => {
+  const { user, isLoggedIn, setAuth, loadFromStorage } = useUserStore();
+  const [loginAttempted, setLoginAttempted] = useState(false);
+
+  // Silent auto-login on mount (WeChat only)
+  useEffect(() => {
+    loadFromStorage();
+    const isWechat = Taro.getEnv() === Taro.ENV_TYPE.WEAPP;
+    if (isWechat && !useUserStore.getState().token && !loginAttempted) {
+      setLoginAttempted(true);
+      Taro.login()
+        .then((res) => {
+          return Network.request({
+            url: '/api/auth/login',
+            method: 'POST',
+            data: { code: res.code },
+          });
+        })
+        .then((res) => {
+          const { token, user: userData } = (res.data as any).data;
+          setAuth(userData, token);
+        })
+        .catch(() => {
+          // Silent fail — user can still use the app anonymously
+        });
+    }
+  }, []);
+
   // 跳转到键位练习页面
   const goToKeyboardPractice = () => {
     Taro.navigateTo({ url: '/pages/keyboard-practice/index' })
@@ -12,6 +43,27 @@ const IndexPage = () => {
 
   return (
     <View style={{ width: '100%', minHeight: '100vh', backgroundColor: '#FFF8F0', padding: '60px 40px', position: 'relative' }}>
+      {/* 用户信息入口 */}
+      <View
+        className="flex flex-row items-center justify-end mb-4"
+        onClick={() => Taro.navigateTo({ url: '/pages/profile/index' })}
+        style={{ cursor: 'pointer' }}
+      >
+        {isLoggedIn && user ? (
+          <View className="flex flex-row items-center gap-2">
+            <UserAvatar avatarUrl={user.avatarUrl} size={32} />
+            <Text className="block text-sm text-gray-600">
+              {user.nickname || '用户'}
+            </Text>
+          </View>
+        ) : (
+          <View className="flex flex-row items-center gap-2">
+            <User size={28} color="#999" />
+            <Text className="block text-sm text-gray-400">点击登录</Text>
+          </View>
+        )}
+      </View>
+
       {/* 标题 */}
       <View style={{ textAlign: 'center', marginBottom: '60px', width: '100%' }}>
         <Text style={{ fontSize: '36px', fontWeight: 'bold', color: '#4A4A4A', display: 'block', marginBottom: '16px' }}>🐵 悟空打字练习</Text>

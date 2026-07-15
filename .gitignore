@@ -6,3 +6,4 @@ key
 server/node_modules
 server/dist
 *.zip
+.env

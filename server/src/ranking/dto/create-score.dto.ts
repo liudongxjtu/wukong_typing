@@ -4,4 +4,5 @@ export class CreateScoreDto {
   totalAttempts: number;
   accuracy: number;
   mode: string;
+  userId?: number;
 }

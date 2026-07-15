@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, RefreshCw, Trophy, Play, X } from 'lucide-react-taro'
 import { Network } from '@/network'
+import { useUserStore } from '@/stores/user'
 
 // 标准键盘手指分工映射
 const fingerColorMap = {
@@ -343,6 +344,7 @@ const KeyboardPracticePage = () => {
       return
     }
     try {
+      const { user } = useUserStore.getState();
       await Network.request({
         url: '/api/ranking',
         method: 'POST',
@@ -352,6 +354,7 @@ const KeyboardPracticePage = () => {
           totalAttempts: raceTotalCount,
           accuracy: raceAccuracy,
           mode: 'key',
+          userId: user?.id || undefined,
         },
       })
       Taro.setStorageSync('wukong_race_player_name', playerName.trim())
@@ -361,10 +364,15 @@ const KeyboardPracticePage = () => {
     }
   }
 
-  // 恢复昵称
+  // 恢复昵称（优先使用微信用户昵称）
   useEffect(() => {
-    const saved = Taro.getStorageSync('wukong_race_player_name')
-    if (saved) setPlayerName(saved)
+    const { user } = useUserStore.getState();
+    if (user?.nickname) {
+      setPlayerName(user.nickname);
+    } else {
+      const saved = Taro.getStorageSync('wukong_race_player_name')
+      if (saved) setPlayerName(saved)
+    }
   }, [])
 
   // 键盘渲染辅助函数（真实键盘错位布局，纯百分比，所有键物理尺寸一致）

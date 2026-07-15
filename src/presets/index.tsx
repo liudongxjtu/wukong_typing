@@ -8,6 +8,7 @@ import {
   initializeH5ErrorHandling,
 } from './h5-error-boundary';
 import { IS_H5_ENV } from './env';
+import { useUserStore } from '@/stores/user';
 
 export const Preset = ({ children }: PropsWithChildren) => {
   if (IS_H5_ENV) {
@@ -17,6 +18,8 @@ export const Preset = ({ children }: PropsWithChildren) => {
   useLaunch(() => {
     devDebug();
     injectH5Styles();
+    // 从本地存储恢复登录状态
+    useUserStore.getState().loadFromStorage();
   });
 
   if (IS_H5_ENV) {

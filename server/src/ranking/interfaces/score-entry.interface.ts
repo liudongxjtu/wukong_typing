@@ -1,6 +1,7 @@
 export interface ScoreEntry {
-  id: string;
+  id: string | number;
   playerName: string;
+  userId?: number;
   correctCount: number;
   totalAttempts: number;
   accuracy: number;

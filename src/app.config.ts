@@ -3,7 +3,8 @@ export default defineAppConfig({
     'pages/index/index',
     'pages/keyboard-practice/index',
     'pages/word-practice/index',
-    'pages/pinyin-practice/index'
+    'pages/pinyin-practice/index',
+    'pages/profile/index',
   ],
   window: {
     backgroundTextStyle: 'dark',

@@ -16,10 +16,26 @@ export namespace Network {
         return `${PROJECT_DOMAIN}${url}`
     }
 
+    const getAuthHeader = (): Record<string, string> => {
+        try {
+            const token = Taro.getStorageSync('auth_token')
+            if (token) {
+                return { Authorization: `Bearer ${token}` }
+            }
+        } catch {
+            // ignore
+        }
+        return {}
+    }
+
     export const request: typeof Taro.request = option => {
         return Taro.request({
             ...option,
             url: createUrl(option.url),
+            header: {
+                ...getAuthHeader(),
+                ...(option.header as Record<string, string>),
+            },
         })
     }
 
@@ -27,6 +43,10 @@ export namespace Network {
         return Taro.uploadFile({
             ...option,
             url: createUrl(option.url),
+            header: {
+                ...getAuthHeader(),
+                ...(option.header as Record<string, string>),
+            },
         })
     }
 
@@ -34,6 +54,10 @@ export namespace Network {
         return Taro.downloadFile({
             ...option,
             url: createUrl(option.url),
+            header: {
+                ...getAuthHeader(),
+                ...(option.header as Record<string, string>),
+            },
         })
     }
 }

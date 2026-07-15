@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, Star, Timer, Trophy, Play, Upload, ClipboardPaste } from 'lucide-react-taro'
 import { Network } from '@/network'
 import { getAllWords } from '@/data/word-bank'
+import { useUserStore } from '@/stores/user'
 
 // 合并所有级别词汇为一个词库
 const ALL_WORDS = getAllWords()
@@ -172,8 +173,10 @@ const WordPracticePage = () => {
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong' | 'word-complete'; message: string } | null>(null)
   const [highlightKey, setHighlightKey] = useState('')
 
-  // 排行 — 昵称从本地存储读取，避免每次重新输入
+  // 排行 — 昵称优先使用微信用户昵称，否则从本地存储读取
   const [playerName, setPlayerName] = useState(() => {
+    const wxUser = useUserStore.getState().user;
+    if (wxUser?.nickname) return wxUser.nickname;
     try { return Taro.getStorageSync('word_practice_player_name') || '' } catch { return '' }
   })
   const [rankings, setRankings] = useState<RankItem[]>([])
@@ -412,6 +415,7 @@ const WordPracticePage = () => {
     if (!playerName.trim()) return
     const accuracy = totalKeyPresses > 0 ? Math.round((correctWords / totalKeyPresses) * 100) : 0
     try {
+      const { user } = useUserStore.getState();
       await Network.request({
         url: '/api/ranking',
         method: 'POST',
@@ -421,6 +425,7 @@ const WordPracticePage = () => {
           totalAttempts: totalKeyPresses,
           accuracy,
           mode: 'word',
+          userId: user?.id || undefined,
         },
       })
       fetchRankings()

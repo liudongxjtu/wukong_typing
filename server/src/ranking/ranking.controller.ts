@@ -7,13 +7,14 @@ export class RankingController {
   constructor(private readonly rankingService: RankingService) {}
 
   @Post()
-  addScore(@Body() dto: CreateScoreDto) {
-    const entry = this.rankingService.addScore(
+  async addScore(@Body() dto: CreateScoreDto) {
+    const entry = await this.rankingService.addScore(
       dto.playerName,
       dto.correctCount,
       dto.totalAttempts,
       dto.accuracy,
       dto.mode,
+      dto.userId,
     );
     return {
       code: 200,
@@ -23,9 +24,12 @@ export class RankingController {
   }
 
   @Get()
-  getTopScores(@Query('limit') limit?: string, @Query('mode') mode?: string) {
+  async getTopScores(
+    @Query('limit') limit?: string,
+    @Query('mode') mode?: string,
+  ) {
     const parsedLimit = limit ? parseInt(limit, 10) : 10;
-    const scores = this.rankingService.getTopScores(parsedLimit, mode);
+    const scores = await this.rankingService.getTopScores(parsedLimit, mode);
     return {
       code: 200,
       msg: 'success',
