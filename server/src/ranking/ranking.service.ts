@@ -1,12 +1,10 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
-import { DRIZZLE } from '@/database/database.module';
-import { scores, users } from '@/database/schema';
+import { Injectable } from '@nestjs/common';
+import { StorageService } from '@/storage/storage.service';
 import { ScoreEntry } from './interfaces/score-entry.interface';
 
 @Injectable()
 export class RankingService {
-  constructor(@Inject(DRIZZLE) private db: any) {}
+  constructor(private storageService: StorageService) {}
 
   async addScore(
     playerName: string,
@@ -16,17 +14,14 @@ export class RankingService {
     mode: string,
     userId?: number,
   ): Promise<ScoreEntry> {
-    const [entry] = await this.db
-      .insert(scores)
-      .values({
-        userId: userId || null,
-        playerName,
-        correctCount,
-        totalAttempts,
-        accuracy,
-        mode,
-      })
-      .returning();
+    const entry = await this.storageService.addScore({
+      userId: userId || null,
+      playerName,
+      correctCount,
+      totalAttempts,
+      accuracy,
+      mode,
+    });
 
     return {
       id: entry.id,
@@ -36,24 +31,14 @@ export class RankingService {
       totalAttempts: entry.totalAttempts,
       accuracy: entry.accuracy,
       mode: entry.mode,
-      createdAt: entry.createdAt?.toISOString?.() || new Date().toISOString(),
+      createdAt: entry.createdAt,
     };
   }
 
   async getTopScores(limit: number = 10, mode?: string): Promise<ScoreEntry[]> {
-    let query = this.db
-      .select()
-      .from(scores)
-      .orderBy(desc(scores.correctCount))
-      .limit(limit);
+    const rows = await this.storageService.getTopScores(limit, mode);
 
-    if (mode) {
-      query = query.where(eq(scores.mode, mode));
-    }
-
-    const rows = await query;
-
-    return rows.map((entry: any) => ({
+    return rows.map((entry) => ({
       id: entry.id,
       playerName: entry.playerName,
       userId: entry.userId || undefined,
@@ -61,7 +46,7 @@ export class RankingService {
       totalAttempts: entry.totalAttempts,
       accuracy: entry.accuracy,
       mode: entry.mode,
-      createdAt: entry.createdAt?.toISOString?.() || new Date().toISOString(),
+      createdAt: entry.createdAt,
     }));
   }
 }

@@ -7,3 +7,4 @@ server/node_modules
 server/dist
 *.zip
 .env
+server/data

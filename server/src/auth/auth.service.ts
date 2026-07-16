@@ -1,13 +1,11 @@
-import { Injectable, Inject, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { eq } from 'drizzle-orm';
-import { DRIZZLE } from '@/database/database.module';
-import { users } from '@/database/schema';
+import { StorageService } from '@/storage/storage.service';
 
 @Injectable()
 export class AuthService {
   constructor(
-    @Inject(DRIZZLE) private db: any,
+    private storageService: StorageService,
     private jwtService: JwtService,
   ) {}
 
@@ -46,21 +44,9 @@ export class AuthService {
     }
 
     // 2. Upsert user
-    const existing = await this.db
-      .select()
-      .from(users)
-      .where(eq(users.openid, openid))
-      .limit(1);
-
-    let user: any;
-    if (existing.length > 0) {
-      user = existing[0];
-    } else {
-      const [newUser] = await this.db
-        .insert(users)
-        .values({ openid })
-        .returning();
-      user = newUser;
+    let user = await this.storageService.findUserByOpenid(openid);
+    if (!user) {
+      user = await this.storageService.createUser(openid);
     }
 
     // 3. Sign JWT
@@ -82,24 +68,15 @@ export class AuthService {
     nickname?: string,
     avatarUrl?: string,
   ) {
-    const updateData: Record<string, any> = { updatedAt: new Date() };
+    const updateData: Record<string, any> = { updatedAt: new Date().toISOString() };
     if (nickname !== undefined) updateData.nickname = nickname;
     if (avatarUrl !== undefined) updateData.avatarUrl = avatarUrl;
 
-    const [updated] = await this.db
-      .update(users)
-      .set(updateData)
-      .where(eq(users.id, userId))
-      .returning();
+    const updated = await this.storageService.updateUser(userId, updateData);
     return updated;
   }
 
   async getUser(userId: number) {
-    const [user] = await this.db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
-    return user || null;
+    return this.storageService.findUserById(userId);
   }
 }
